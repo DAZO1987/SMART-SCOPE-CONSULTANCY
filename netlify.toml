@@ -1,0 +1,9 @@
+# SmartScope Logix — static site configuration
+[build]
+  publish = "."
+
+# Diagnostic funnel URL convenience
+[[redirects]]
+  from = "/diagnosis"
+  to = "/diagnosis.html"
+  status = 200

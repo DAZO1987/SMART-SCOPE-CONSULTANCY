@@ -1,0 +1,877 @@
+// SmartScope — Prisma schema (platform foundation)
+// Runnable and coherent with architecture/DATABASE_SCHEMA.md and
+// types/platform.ts. This is the FOUNDATIONAL model: Identity/RBAC, Tenancy,
+// Business, CRM, Consultant marketplace, Delivery, Assessment, Documents,
+// Messaging, Notifications, Billing, Knowledge, Audit. Sub-tables that belong to
+// not-yet-built phases are added with their phase to avoid unused schema.
+//
+// Multi-tenancy: every tenant-owned model has tenantId. Row-Level Security is
+// applied in SQL migrations (see SECURITY_ARCHITECTURE.md) — Prisma sets the
+// session's app.tenant_id; Postgres RLS enforces isolation.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  // extensions = [pgvector] // enable when Knowledge AI search lands
+}
+
+// ----------------------------- Identity & RBAC -----------------------------
+
+model Tenant {
+  id        String       @id @default(cuid())
+  name      String
+  slug      String       @unique
+  status    TenantStatus @default(ACTIVE)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  users        User[]
+  memberships  Membership[]
+  roles        Role[]
+  businesses   Business[]
+  consultants  Consultant[]
+  departments  Department[]
+  leads        Lead[]
+  plans        Plan[]
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+model User {
+  id          String   @id @default(cuid())
+  tenantId    String
+  // Subject id from the managed auth provider (Clerk/Auth0). No passwords stored.
+  authSubject String   @unique
+  email       String
+  fullName    String
+  phone       String?
+  avatarUrl   String?
+  status      UserStatus @default(ACTIVE)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  memberships   Membership[]
+  consultant    Consultant?
+  messages      Message[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  tenantId    String
+  key         String // e.g. "client", "consultant", "admin"
+  name        String
+  tenant      Tenant           @relation(fields: [tenantId], references: [id])
+  permissions RolePermission[]
+  memberships Membership[]
+
+  @@unique([tenantId, key])
+}
+
+model Permission {
+  id    String           @id @default(cuid())
+  key   String           @unique // e.g. "crm:lead:read"
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+}
+
+model Membership {
+  id       String @id @default(cuid())
+  tenantId String
+  userId   String
+  roleId   String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+  user     User   @relation(fields: [userId], references: [id])
+  role     Role   @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, tenantId, roleId])
+  @@index([tenantId])
+}
+
+// --------------------------------- Business --------------------------------
+
+model Business {
+  id        String         @id @default(cuid())
+  tenantId  String
+  name      String
+  stage     BusinessStage?
+  sector    String?
+  contactEmail String?
+  contactPhone String?
+  location  String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  tenant      Tenant        @relation(fields: [tenantId], references: [id])
+  leads       Lead[]
+  projects    Project[]
+  assessments Assessment[]
+  documents   Document[]
+  appointments Appointment[]
+  subscriptions Subscription[]
+  serviceRequests ServiceRequest[]
+  deliverables Deliverable[]
+  health      BusinessHealth?
+
+  @@index([tenantId])
+}
+
+enum BusinessStage {
+  IDEA
+  STARTUP
+  ESTABLISHED
+  GROWTH
+}
+
+model BusinessHealth {
+  businessId        String   @id
+  businessScore     Int      @default(0)
+  fundingScore      Int      @default(0)
+  financialScore    Int      @default(0)
+  complianceScore   Int      @default(0)
+  taxScore          Int      @default(0)
+  hrScore           Int      @default(0)
+  legalScore        Int      @default(0)
+  riskScore         Int      @default(0)
+  growthScore       Int      @default(0)
+  updatedAt         DateTime @updatedAt
+  business          Business @relation(fields: [businessId], references: [id])
+}
+
+// ----------------------------------- CRM -----------------------------------
+
+model Lead {
+  id                   String     @id @default(cuid())
+  tenantId             String
+  businessId           String?
+  fullName             String
+  email                String?
+  phone                String?
+  companyName          String?
+  source               LeadSource
+  status               LeadStatus @default(NEW)
+  score                Int        @default(0)
+  primaryNeed          String?
+  fundingReadinessScore Int?
+  assignedConsultantId String?
+  notes                String?
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id])
+  business   Business?   @relation(fields: [businessId], references: [id])
+  consultant Consultant? @relation(fields: [assignedConsultantId], references: [id])
+  activities Activity[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, assignedConsultantId])
+}
+
+enum LeadSource {
+  MAIN_CONTACT_FORM
+  FUNDING_READINESS_CHECKLIST
+  FUNDING_READINESS_ASSESSMENT
+  CHATBOT
+  WHATSAPP
+  REFERRAL
+  OTHER
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  PROPOSAL_SENT
+  WON
+  LOST
+}
+
+model Activity {
+  id        String       @id @default(cuid())
+  tenantId  String
+  leadId    String
+  type      ActivityType
+  body      String
+  dueAt     DateTime?
+  doneAt    DateTime?
+  createdAt DateTime     @default(now())
+  lead      Lead         @relation(fields: [leadId], references: [id])
+
+  @@index([tenantId, leadId])
+}
+
+enum ActivityType {
+  NOTE
+  CALL
+  EMAIL
+  TASK
+  FOLLOW_UP
+}
+
+// ----------------------- Departments & internal consultants ----------------
+// Phase 1: every consultant is INTERNAL and belongs to a SmartScope department.
+// Marketplace fields (rates, verification, type=EXTERNAL) are kept optional so a
+// verified external marketplace can be enabled later WITHOUT a schema rewrite.
+
+model Department {
+  id        String        @id @default(cuid())
+  tenantId  String
+  key       DepartmentKey
+  name      String
+  managerId String? // a Consultant who manages this department
+  createdAt DateTime      @default(now())
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id])
+  manager         Consultant?      @relation("DepartmentManager", fields: [managerId], references: [id])
+  consultants     Consultant[]     @relation("DepartmentMembers")
+  serviceRequests ServiceRequest[]
+  aiDrafts        AiDraft[]
+
+  @@unique([tenantId, key])
+}
+
+enum DepartmentKey {
+  BUSINESS_ADVISORY
+  FINANCE_ACCOUNTING
+  LEGAL
+  TAX
+  HR
+  MARKETING
+  FUNDING_ADVISORY
+  IT
+  ENVIRONMENTAL
+  HEALTH_SAFETY
+}
+
+model Consultant {
+  id                 String             @id @default(cuid())
+  tenantId           String
+  userId             String             @unique
+  departmentId       String?
+  type               ConsultantType     @default(INTERNAL)
+  isManager          Boolean            @default(false)
+  category           ConsultantCategory
+  title              String
+  qualifications     String[]
+  specialities       String[]
+  languages          String[]
+  location           String?
+  rateMinor          Int? // future marketplace / billing rate
+  currency           String             @default("BWP")
+  verificationStatus VerificationStatus @default(VERIFIED) // internal staff are pre-verified
+  bio                String?
+  active             Boolean            @default(true)
+  capacity           Int?
+
+  tenant            Tenant           @relation(fields: [tenantId], references: [id])
+  user              User             @relation(fields: [userId], references: [id])
+  department        Department?      @relation("DepartmentMembers", fields: [departmentId], references: [id])
+  managedDepartment Department[]     @relation("DepartmentManager")
+  availability      Availability[]
+  appointments      Appointment[]
+  reviews           Review[]
+  leads             Lead[]
+  serviceRequests   ServiceRequest[]
+  approvals         Approval[]
+  timeEntries       TimeEntry[]
+
+  @@index([tenantId, departmentId])
+  @@index([tenantId, category])
+}
+
+enum ConsultantType {
+  INTERNAL
+  EXTERNAL // reserved for future marketplace
+}
+
+enum ConsultantCategory {
+  BUSINESS
+  ACCOUNTANT
+  AUDITOR
+  TAX
+  LEGAL
+  HR
+  MARKETING
+  IT
+  ENGINEER
+  ARCHITECT
+  ENVIRONMENTAL
+  HEALTH_SAFETY
+  FINANCIAL_ADVISOR
+  FUNDING_SPECIALIST
+  INSURANCE
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model Availability {
+  id           String     @id @default(cuid())
+  consultantId String
+  weekday      Int // 0-6
+  startMinutes Int // minutes from midnight
+  endMinutes   Int
+  consultant   Consultant @relation(fields: [consultantId], references: [id])
+
+  @@index([consultantId])
+}
+
+model Review {
+  id           String     @id @default(cuid())
+  tenantId     String
+  consultantId String
+  rating       Int // 1-5
+  body         String?
+  createdAt    DateTime   @default(now())
+  consultant   Consultant @relation(fields: [consultantId], references: [id])
+
+  @@index([consultantId])
+}
+
+// --------------------------------- Delivery --------------------------------
+
+model Project {
+  id           String        @id @default(cuid())
+  tenantId     String
+  businessId   String
+  name         String
+  serviceSlug  String
+  status       ProjectStatus @default(SCOPING)
+  startedAt    DateTime?
+  deliveredAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  business   Business    @relation(fields: [businessId], references: [id])
+  milestones Milestone[]
+  proposals  Proposal[]
+  invoices   Invoice[]
+
+  @@index([tenantId, status])
+}
+
+enum ProjectStatus {
+  SCOPING
+  IN_PROGRESS
+  ON_HOLD
+  DELIVERED
+  CLOSED
+}
+
+model Milestone {
+  id          String    @id @default(cuid())
+  projectId   String
+  title       String
+  dueAt       DateTime?
+  completedAt DateTime?
+  project     Project   @relation(fields: [projectId], references: [id])
+
+  @@index([projectId])
+}
+
+model Proposal {
+  id          String         @id @default(cuid())
+  tenantId    String
+  projectId   String?
+  leadId      String?
+  title       String
+  status      ProposalStatus @default(DRAFT)
+  subtotalMinor Int
+  totalMinor    Int
+  currency      String       @default("BWP")
+  documentUrl   String?
+  validUntil    DateTime?
+  createdAt     DateTime     @default(now())
+  sentAt        DateTime?
+  project       Project?     @relation(fields: [projectId], references: [id])
+
+  @@index([tenantId, status])
+}
+
+enum ProposalStatus {
+  DRAFT
+  SENT
+  VIEWED
+  ACCEPTED
+  DECLINED
+}
+
+model Appointment {
+  id           String            @id @default(cuid())
+  tenantId     String
+  businessId   String?
+  consultantId String
+  mode         AppointmentMode
+  status       AppointmentStatus @default(REQUESTED)
+  startsAt     DateTime
+  durationMin  Int               @default(30)
+  location     String?
+  notes        String?
+  createdAt    DateTime          @default(now())
+
+  business   Business?  @relation(fields: [businessId], references: [id])
+  consultant Consultant @relation(fields: [consultantId], references: [id])
+
+  @@index([tenantId, consultantId, startsAt])
+}
+
+enum AppointmentMode {
+  WHATSAPP
+  CALL
+  VIDEO
+  IN_PERSON
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+// ------------------------------- Assessment --------------------------------
+
+model Assessment {
+  id            String   @id @default(cuid())
+  tenantId      String
+  businessId    String?
+  leadId        String?
+  configVersion String
+  score         Int
+  bandLabel     String
+  answers       Json // [{questionId, value, points}]
+  sectionScores Json // [{section, score}]
+  createdAt     DateTime @default(now())
+  business      Business? @relation(fields: [businessId], references: [id])
+
+  @@index([tenantId, businessId])
+}
+
+// ------------------------------- Documents ---------------------------------
+
+model Document {
+  id         String         @id @default(cuid())
+  tenantId   String
+  businessId String
+  type       DocumentType
+  name       String
+  latestVersionId String?
+  createdAt  DateTime       @default(now())
+  deletedAt  DateTime?
+
+  business    Business          @relation(fields: [businessId], references: [id])
+  versions    DocumentVersion[]
+  extractions Extraction[]
+
+  @@index([tenantId, businessId, type])
+}
+
+enum DocumentType {
+  REGISTRATION
+  FINANCIAL_STATEMENT
+  TAX_RECORD
+  EMPLOYMENT_CONTRACT
+  SERVICE_AGREEMENT
+  LEASE
+  INSURANCE
+  BUSINESS_PLAN
+  FUNDING_APPLICATION
+  COMPLIANCE_CERTIFICATE
+  OTHER
+}
+
+model DocumentVersion {
+  id         String   @id @default(cuid())
+  documentId String
+  storageKey String // object-storage key; access via pre-signed URL only
+  sizeBytes  Int
+  checksum   String
+  version    Int
+  createdAt  DateTime @default(now())
+  document   Document @relation(fields: [documentId], references: [id])
+
+  @@unique([documentId, version])
+}
+
+model Extraction {
+  id         String   @id @default(cuid())
+  documentId String
+  summary    String?
+  fields     Json? // extracted key/values
+  riskFlags  Json? // [{level, message}]
+  model      String?
+  createdAt  DateTime @default(now())
+  document   Document @relation(fields: [documentId], references: [id])
+
+  @@index([documentId])
+}
+
+// ---------------------------- Messaging & notify ---------------------------
+
+model Thread {
+  id        String    @id @default(cuid())
+  tenantId  String
+  subject   String?
+  createdAt DateTime  @default(now())
+  messages  Message[]
+
+  @@index([tenantId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  tenantId  String
+  threadId  String
+  senderId  String
+  body      String
+  createdAt DateTime @default(now())
+  readAt    DateTime?
+  deletedAt DateTime?
+  thread    Thread   @relation(fields: [threadId], references: [id])
+  sender    User     @relation(fields: [senderId], references: [id])
+
+  @@index([tenantId, threadId, createdAt])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  tenantId  String
+  userId    String
+  channel   NotificationChannel
+  title     String
+  body      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, userId, readAt])
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+// --------------------------------- Billing ---------------------------------
+
+model Plan {
+  id           String         @id @default(cuid())
+  tenantId     String
+  key          String
+  name         String
+  priceMinor   Int
+  currency     String         @default("BWP")
+  interval     BillingInterval
+  active       Boolean        @default(true)
+  tenant       Tenant         @relation(fields: [tenantId], references: [id])
+  subscriptions Subscription[]
+
+  @@unique([tenantId, key])
+}
+
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+model Subscription {
+  id          String             @id @default(cuid())
+  tenantId    String
+  businessId  String
+  planId      String
+  status      SubscriptionStatus @default(ACTIVE)
+  providerRef String? // payment-provider subscription id
+  currentPeriodEnd DateTime?
+  createdAt   DateTime           @default(now())
+  business    Business           @relation(fields: [businessId], references: [id])
+  plan        Plan               @relation(fields: [planId], references: [id])
+  invoices    Invoice[]
+
+  @@index([tenantId, businessId])
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+model Invoice {
+  id             String        @id @default(cuid())
+  tenantId       String
+  businessId     String
+  subscriptionId String?
+  projectId      String?
+  number         String
+  amountMinor    Int
+  currency       String        @default("BWP")
+  status         InvoiceStatus @default(OPEN)
+  providerRef    String?
+  issuedAt       DateTime      @default(now())
+  paidAt         DateTime?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+  project        Project?      @relation(fields: [projectId], references: [id])
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status])
+}
+
+enum InvoiceStatus {
+  OPEN
+  PAID
+  VOID
+  UNCOLLECTIBLE
+}
+
+// --------------- Client journey: service requests & AI workflow ------------
+// The spine of the consulting model: a client request flows through AI intake and
+// drafting, then to an internal department + consultant who REVIEWS, APPROVES, and
+// SIGNS OFF before any deliverable reaches the client. AI prepares; consultants
+// approve and deliver.
+
+model ServiceRequest {
+  id            String               @id @default(cuid())
+  tenantId      String
+  businessId    String?
+  leadId        String?
+  departmentId  String?
+  title         String
+  description   String?
+  status        ServiceRequestStatus @default(REQUESTED)
+  stage         JourneyStage         @default(CLIENT_REQUEST)
+  assignedConsultantId String?
+  priority      Int                  @default(0)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  business     Business?    @relation(fields: [businessId], references: [id])
+  department   Department?  @relation(fields: [departmentId], references: [id])
+  consultant   Consultant?  @relation(fields: [assignedConsultantId], references: [id])
+  aiDrafts     AiDraft[]
+  deliverables Deliverable[]
+  timeEntries  TimeEntry[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, departmentId, stage])
+}
+
+enum ServiceRequestStatus {
+  REQUESTED
+  IN_PROGRESS
+  AWAITING_CLIENT
+  IN_REVIEW
+  DELIVERED
+  CLOSED
+  CANCELLED
+}
+
+// Mirrors the documented client journey, end to end.
+enum JourneyStage {
+  CLIENT_REQUEST
+  AI_INTAKE
+  BUSINESS_ANALYSIS
+  INFORMATION_COLLECTION
+  DRAFT_PREPARATION
+  DEPARTMENT_ASSIGNMENT
+  CONSULTANT_REVIEW
+  CONSULTANT_DISCUSSION
+  CONSULTANT_APPROVAL
+  FINAL_DELIVERABLE
+  CLIENT_FEEDBACK
+  CRM_UPDATE
+}
+
+// An AI-generated working artifact. ALWAYS a draft until a consultant approves.
+model AiDraft {
+  id               String      @id @default(cuid())
+  tenantId         String
+  serviceRequestId String?
+  departmentId     String?
+  type             AiDraftType
+  assistant        DepartmentKey // which department's AI assistant produced it
+  title            String
+  content          String // markdown/JSON working content (never the client copy of record)
+  status           DraftStatus @default(DRAFT)
+  model            String? // model + version used, for auditability
+  generatedByUserId String? // consultant who ran the assistant
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  serviceRequest ServiceRequest? @relation(fields: [serviceRequestId], references: [id])
+  department     Department?     @relation(fields: [departmentId], references: [id])
+  approvals      Approval[]
+  deliverable    Deliverable?
+
+  @@index([tenantId, status])
+  @@index([tenantId, departmentId])
+}
+
+enum AiDraftType {
+  REPORT
+  CONTRACT
+  PROPOSAL
+  SUMMARY
+  CHECKLIST
+  EMAIL
+  ACTION_PLAN
+  WORKING_PAPER
+  MEETING_SUMMARY
+  TEMPLATE
+}
+
+enum DraftStatus {
+  DRAFT
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  REJECTED
+}
+
+// A consultant's review decision and digital sign-off on a draft or deliverable.
+model Approval {
+  id            String         @id @default(cuid())
+  tenantId      String
+  aiDraftId     String?
+  deliverableId String?
+  reviewerId    String // Consultant
+  decision      ApprovalDecision @default(PENDING)
+  comments      String?
+  signedOffAt   DateTime?
+  signatureHash String? // hash proving who signed what, when (digital sign-off)
+  createdAt     DateTime       @default(now())
+
+  reviewer    Consultant   @relation(fields: [reviewerId], references: [id])
+  aiDraft     AiDraft?     @relation(fields: [aiDraftId], references: [id])
+  deliverable Deliverable? @relation(fields: [deliverableId], references: [id])
+
+  @@index([tenantId, reviewerId, decision])
+}
+
+enum ApprovalDecision {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+}
+
+// The consultant-approved artifact actually delivered to the client.
+model Deliverable {
+  id               String            @id @default(cuid())
+  tenantId         String
+  serviceRequestId String?
+  businessId       String
+  sourceDraftId    String?           @unique
+  title            String
+  type             AiDraftType
+  status           DeliverableStatus @default(PENDING_APPROVAL)
+  approvedById     String? // Consultant who approved & signed off
+  documentUrl      String? // pre-signed link to the final document in the vault
+  deliveredAt      DateTime?
+  createdAt        DateTime          @default(now())
+
+  business       Business        @relation(fields: [businessId], references: [id])
+  serviceRequest ServiceRequest? @relation(fields: [serviceRequestId], references: [id])
+  sourceDraft    AiDraft?        @relation(fields: [sourceDraftId], references: [id])
+  approvals      Approval[]
+
+  @@index([tenantId, status])
+}
+
+enum DeliverableStatus {
+  PENDING_APPROVAL
+  APPROVED
+  DELIVERED
+}
+
+// Consultant time tracking (productivity + future billing).
+model TimeEntry {
+  id               String   @id @default(cuid())
+  tenantId         String
+  consultantId     String
+  serviceRequestId String?
+  minutes          Int
+  note             String?
+  billable         Boolean  @default(true)
+  occurredAt       DateTime @default(now())
+
+  consultant     Consultant      @relation(fields: [consultantId], references: [id])
+  serviceRequest ServiceRequest? @relation(fields: [serviceRequestId], references: [id])
+
+  @@index([tenantId, consultantId, occurredAt])
+}
+
+// ----------------------------- Knowledge & audit ---------------------------
+
+model KnowledgeArticle {
+  id            String       @id @default(cuid())
+  tenantId      String
+  slug          String
+  title         String
+  summary       String
+  body          String
+  category      String?
+  published     Boolean      @default(false)
+  // embedding   Unsupported("vector(1536)")?  // enable with pgvector
+  updatedAt     DateTime     @updatedAt
+  tags          ArticleTag[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, category])
+}
+
+model ArticleTag {
+  id        String           @id @default(cuid())
+  articleId String
+  tag       String
+  article   KnowledgeArticle @relation(fields: [articleId], references: [id])
+
+  @@index([tag])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  tenantId   String
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  hashBefore String?
+  hashAfter  String?
+  metadata   Json?
+  at         DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id])
+
+  @@index([tenantId, entityType, at])
+}

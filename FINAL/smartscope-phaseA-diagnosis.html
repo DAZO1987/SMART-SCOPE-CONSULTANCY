@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#070C1F">
+<title>SmartScope Logix — Executive Business Diagnosis</title>
+<meta name="description" content="Start a free AI-guided business diagnosis. Scope, our AI Business Consultant, builds your executive assessment in minutes — reviewed and approved by a senior consultant.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* palette — inherited verbatim from locked smartscope-logix_1.html */
+  --ink:#070C1F; --navy:#0B1330; --navy-2:#101C46; --navy-3:#16265E; --graphite:#232A3B;
+  --gold:#C9A24A; --gold-2:#B78C33; --gold-soft:#E7CE93;
+  --blue:#3E7BFF; --blue-2:#5C93FF; --blue-glow:rgba(62,123,255,.5);
+  --emerald:#12B981; --emerald-soft:#5FE0B6;
+  --paper:#F6F4EF; --paper-2:#FCFBF7; --paper-3:#FFFFFF;
+  --t-ink:#0C1330; --t-soft:#565E72; --t-mute:#8A91A3;
+  --t-light:#EAF0FF; --t-light-soft:#AFBBDA; --t-light-mute:#7C88AC;
+  --line:#E6E2D6; --line-2:#EFEBE0; --line-dark:rgba(255,255,255,.10); --line-dark-2:rgba(255,255,255,.06);
+  --r-xs:8px; --r-sm:12px; --r:16px; --r-lg:22px; --r-xl:30px; --pill:999px;
+  --sh-1:0 1px 2px rgba(8,15,40,.06),0 4px 14px rgba(8,15,40,.05);
+  --sh-2:0 10px 30px rgba(8,15,40,.10),0 2px 8px rgba(8,15,40,.06);
+  --sh-3:0 30px 70px rgba(8,15,40,.16);
+  --sh-dark:0 30px 80px rgba(0,0,0,.5);
+  --glass:rgba(255,255,255,.06);
+  --maxw:1220px;
+  --ease:cubic-bezier(.22,.65,.3,1); --ease-out:cubic-bezier(.16,1,.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Manrope',system-ui,sans-serif;background:var(--ink);color:var(--t-light);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden;min-height:100vh}
+.mono{font-family:'IBM Plex Mono',monospace}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 28px}
+a{color:inherit;text-decoration:none}
+/* ambient background field, same spirit as locked hero */
+body::before{content:"";position:fixed;inset:0;z-index:-1;
+  background:
+   radial-gradient(1100px 620px at 78% -8%,rgba(62,123,255,.16),transparent 60%),
+   radial-gradient(900px 560px at 8% 108%,rgba(201,162,74,.10),transparent 60%),
+   linear-gradient(180deg,var(--ink),var(--navy) 60%,var(--ink));}
+/* Buttons — inherited geometry */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:14px 24px;border-radius:var(--pill);font-weight:700;font-size:15px;border:1.5px solid transparent;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s var(--ease),background .2s,color .2s,border-color .2s;white-space:nowrap;font-family:inherit}
+.btn:active{transform:translateY(1px)}
+.btn-gold{background:linear-gradient(180deg,var(--gold-soft),var(--gold));color:#3A2C08;box-shadow:0 8px 24px rgba(201,162,74,.28)}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(201,162,74,.4)}
+.btn-ghost{background:var(--glass);color:var(--t-light);border-color:var(--line-dark)}
+.btn-ghost:hover{border-color:var(--blue);color:#fff}
+.btn-blue{background:linear-gradient(180deg,var(--blue-2),var(--blue));color:#fff;box-shadow:0 8px 24px var(--blue-glow)}
+.btn-blue:hover{transform:translateY(-2px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+/* Nav (compact, matches locked brand lockup) */
+header{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);background:rgba(7,12,31,.72);border-bottom:1px solid var(--line-dark-2)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:70px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px;letter-spacing:-.01em}
+.brand .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(140deg,var(--navy-3),var(--navy));border:1px solid var(--line-dark);position:relative;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+.brand .logo::after{content:"";position:absolute;inset:9px;border-radius:4px;background:linear-gradient(140deg,var(--gold-soft),var(--gold));box-shadow:0 0 14px rgba(201,162,74,.5)}
+.brand small{display:block;font-size:11px;font-weight:600;color:var(--t-light-mute);letter-spacing:.14em;text-transform:uppercase}
+.nav .step-tag{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--t-light-soft);border:1px solid var(--line-dark);padding:6px 12px;border-radius:var(--pill)}
+/* Shell */
+.stage{min-height:calc(100vh - 70px);display:flex;align-items:center;padding:56px 0}
+.panel{width:100%;max-width:920px;margin:0 auto}
+.kicker{font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-soft);display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.kicker::before{content:"";width:26px;height:1px;background:var(--gold)}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.04;font-weight:800;letter-spacing:-.02em;margin-bottom:20px}
+h1 .grad{background:linear-gradient(100deg,var(--gold-soft),var(--gold-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:19px;color:var(--t-light-soft);max-width:60ch;margin-bottom:32px}
+.progress{display:flex;gap:6px;margin-bottom:34px;max-width:520px}
+.progress i{height:4px;flex:1;border-radius:2px;background:var(--line-dark);transition:background .4s var(--ease)}
+.progress i.on{background:linear-gradient(90deg,var(--blue),var(--blue-2))}
+.progress i.done{background:var(--emerald)}
+/* Chat */
+.chatcard{background:linear-gradient(180deg,rgba(16,28,70,.55),rgba(11,19,48,.55));border:1px solid var(--line-dark);border-radius:var(--r-xl);box-shadow:var(--sh-dark);overflow:hidden}
+.chat-top{display:flex;align-items:center;gap:12px;padding:18px 24px;border-bottom:1px solid var(--line-dark-2);background:var(--glass)}
+.avatar{width:40px;height:40px;border-radius:12px;background:linear-gradient(140deg,var(--blue),var(--navy-3));display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;box-shadow:0 0 18px var(--blue-glow)}
+.chat-top b{font-size:15px}
+.chat-top span{display:block;font-size:12px;color:var(--t-light-mute)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--emerald);box-shadow:0 0 10px var(--emerald);margin-left:auto}
+.stream{padding:26px 24px;min-height:280px;max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:80%;padding:14px 18px;border-radius:16px;font-size:15.5px;line-height:1.55;animation:rise .4s var(--ease-out) both}
+.msg.ai{background:var(--navy-2);border:1px solid var(--line-dark);border-bottom-left-radius:5px;align-self:flex-start}
+.msg.me{background:linear-gradient(180deg,var(--blue-2),var(--blue));color:#fff;border-bottom-right-radius:5px;align-self:flex-end}
+.msg.think{color:var(--t-light-mute);font-family:'IBM Plex Mono',monospace;font-size:13px;background:none;border:none;padding:6px 4px}
+.msg.think i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--t-light-mute);margin:0 2px;animation:blink 1.2s infinite}
+.msg.think i:nth-child(2){animation-delay:.2s}.msg.think i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.opts{display:flex;flex-wrap:wrap;gap:10px;padding:0 24px 22px}
+.opts button{font-family:inherit;font-size:14px;font-weight:600;color:var(--t-light);background:var(--glass);border:1px solid var(--line-dark);padding:12px 18px;border-radius:var(--pill);cursor:pointer;transition:.2s var(--ease)}
+.opts button:hover{border-color:var(--blue);color:#fff;transform:translateY(-1px);box-shadow:0 6px 18px var(--blue-glow)}
+.opts.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:640px){.opts.grid{grid-template-columns:repeat(3,1fr)}}
+.opts.grid button{justify-content:flex-start;text-align:left}
+.field{display:flex;gap:10px;padding:0 24px 22px}
+.field input{flex:1;font-family:inherit;font-size:15px;color:#fff;background:var(--ink);border:1px solid var(--line-dark);border-radius:var(--pill);padding:14px 20px}
+.field input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(62,123,255,.2)}
+.field button{border:none;background:linear-gradient(180deg,var(--gold-soft),var(--gold));color:#3A2C08;font-weight:700;border-radius:var(--pill);padding:0 22px;cursor:pointer}
+.assurance{text-align:center;font-size:13px;color:var(--t-light-mute);padding:0 24px 22px}
+.assurance b{color:var(--gold-soft)}
+/* Report */
+.report{display:none}
+.report.show{display:block;animation:rise .5s var(--ease-out) both}
+.rep-head{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line-dark);padding-bottom:26px;margin-bottom:30px}
+.rep-head .badge{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--emerald-soft);border:1px solid rgba(18,185,129,.3);background:rgba(18,185,129,.08);padding:6px 12px;border-radius:var(--pill);display:inline-flex;gap:8px;align-items:center;margin-bottom:14px}
+.rep-head h2{font-size:clamp(26px,4vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.08}
+.rep-head p{color:var(--t-light-soft);margin-top:8px;font-size:15px}
+.overall{text-align:center;flex-shrink:0}
+.overall .ring{width:132px;height:132px}
+.overall .num{font-size:38px;font-weight:800}
+.overall small{display:block;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--t-light-mute);margin-top:6px}
+.rep-grid{display:grid;gap:22px}
+@media(min-width:860px){.rep-grid{grid-template-columns:1.1fr .9fr}}
+.card{background:linear-gradient(180deg,rgba(16,28,70,.5),rgba(11,19,48,.45));border:1px solid var(--line-dark);border-radius:var(--r-lg);padding:24px}
+.card h3{font-size:13px;font-family:'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--t-light-mute);margin-bottom:20px}
+.bar{margin-bottom:16px}
+.bar .row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:7px}
+.bar .row b{font-weight:700}
+.bar .track{height:8px;border-radius:5px;background:var(--line-dark);overflow:hidden}
+.bar .fill{height:100%;border-radius:5px;width:0;transition:width 1s var(--ease-out)}
+.swot{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.swot div{border:1px solid var(--line-dark);border-radius:var(--r-sm);padding:14px}
+.swot h4{font-size:11px;font-family:'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.swot ul{list-style:none;font-size:13px;color:var(--t-light-soft);line-height:1.5}
+.swot li{padding-left:14px;position:relative;margin-bottom:4px}
+.swot li::before{content:"›";position:absolute;left:0;color:var(--gold)}
+.prio{list-style:none;counter-reset:p}
+.prio li{counter-increment:p;display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line-dark-2)}
+.prio li:last-child{border:none}
+.prio li::before{content:counter(p,decimal-leading-zero);font-family:'IBM Plex Mono',monospace;color:var(--gold);font-weight:600;flex-shrink:0}
+.prio b{display:block;margin-bottom:2px}
+.prio span{font-size:13.5px;color:var(--t-light-soft)}
+.review-strip{margin-top:30px;background:var(--glass);border:1px solid var(--line-dark);border-radius:var(--r-lg);padding:22px 24px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.review-strip .ic{width:44px;height:44px;border-radius:12px;background:rgba(201,162,74,.12);border:1px solid rgba(201,162,74,.3);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.review-strip p{font-size:14px;color:var(--t-light-soft);flex:1;min-width:240px}
+.review-strip b{color:var(--t-light)}
+.rep-cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+.footnote{text-align:center;color:var(--t-light-mute);font-size:12.5px;padding:40px 0 30px;border-top:1px solid var(--line-dark-2);margin-top:50px}
+svg .track-c{fill:none;stroke:var(--line-dark);stroke-width:10}
+svg .val-c{fill:none;stroke:url(#gg);stroke-width:10;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset 1.2s var(--ease-out)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><span class="logo"></span><span>SmartScope Logix<small>AI · Advisory</small></span></a>
+    <div class="step-tag mono" id="steptag">Free diagnosis</div>
+  </div>
+</header>
+
+<div class="stage" id="top">
+  <div class="wrap panel">
+
+    <!-- INTRO / CONVERSATION -->
+    <div id="flow">
+      <div class="kicker">Executive Business Diagnosis</div>
+      <h1>Let's find your <span class="grad">next best decision.</span></h1>
+      <p class="sub">Scope, our AI Business Consultant, will build a live executive assessment of your organisation in a few minutes — then a senior consultant reviews and approves every recommendation before it reaches you.</p>
+      <div class="progress" id="prog">
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+
+      <div class="chatcard">
+        <div class="chat-top">
+          <div class="avatar">S</div>
+          <div><b>Scope</b><span>AI Business Consultant · SmartScope Logix</span></div>
+          <div class="dot" title="online"></div>
+        </div>
+        <div class="stream" id="stream" aria-live="polite"></div>
+        <div class="opts" id="opts"></div>
+        <div class="field" id="field" style="display:none">
+          <input id="input" type="text" autocomplete="off" aria-label="Your answer">
+          <button id="send">Send</button>
+        </div>
+        <div class="assurance" id="assurance" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- EXECUTIVE REPORT -->
+    <div class="report" id="report">
+      <div class="rep-head">
+        <div>
+          <span class="badge">● Draft · awaiting consultant review</span>
+          <h2 id="rep-org">Your Executive Assessment</h2>
+          <p id="rep-meta">Generated by Scope · SmartScope Logix</p>
+        </div>
+        <div class="overall">
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+            <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#5C93FF"/><stop offset="1" stop-color="#C9A24A"/></linearGradient></defs>
+            <circle class="track-c" cx="60" cy="60" r="52"/>
+            <circle class="val-c" id="ring" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+            <text x="60" y="58" text-anchor="middle" class="num" fill="#fff" id="ring-num" font-family="Manrope" font-weight="800" font-size="30">0</text>
+            <text x="60" y="76" text-anchor="middle" fill="#8A91A3" font-family="IBM Plex Mono" font-size="8" letter-spacing="1">/ 100</text>
+          </svg>
+          <small>Composite index</small>
+        </div>
+      </div>
+
+      <div class="rep-grid">
+        <div class="card">
+          <h3>Capability scores &amp; benchmark</h3>
+          <div id="bars"></div>
+        </div>
+        <div class="card">
+          <h3>SWOT snapshot</h3>
+          <div class="swot" id="swot"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:22px">
+        <h3>Strategic priorities — recommended sequence</h3>
+        <ol class="prio" id="prio"></ol>
+      </div>
+
+      <div class="review-strip">
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E7CE93" stroke-width="1.6"><path d="M9 12l2 2 4-5M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <p><b>This is an AI-generated draft.</b> Every SmartScope Logix engagement is reviewed, contextualised and approved by a senior consultant before delivery — the score above becomes the starting point of that conversation, not the end of it.</p>
+      </div>
+
+      <div class="rep-cta">
+        <a class="btn btn-gold" id="book" href="#">Book a strategy session to go deeper</a>
+        <button class="btn btn-ghost" onclick="location.reload()">Run another diagnosis</button>
+      </div>
+
+      <div class="footnote">
+        Prototype preview · Phase A of the SmartScope Logix platform. Scores are generated by a transparent rule-based model for demonstration; the production build routes discovery through the AI agent mesh and the firm's knowledge base, then into the consultant review queue. No data leaves your browser in this preview.
+      </div>
+    </div>
+
+  </div>
+</div>
+<script>
+const stream=document.getElementById('stream'),opts=document.getElementById('opts'),
+field=document.getElementById('field'),input=document.getElementById('input'),
+assurance=document.getElementById('assurance'),prog=document.getElementById('prog').children,
+steptag=document.getElementById('steptag');
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const P={intent:'',industry:'',size:'',revenue:'',challenge:'',objective:'',tech:'',org:''};
+let step=0;
+
+function setProg(n){[...prog].forEach((b,i)=>{b.className=i<n?'done':i===n?'on':''})}
+function scroll(){stream.scrollTop=stream.scrollHeight}
+function me(t){const d=document.createElement('div');d.className='msg me';d.textContent=t;stream.appendChild(d);scroll()}
+function ai(t){return new Promise(r=>{
+  const think=document.createElement('div');think.className='msg ai think';think.innerHTML='Scope is thinking<i></i><i></i><i></i>';
+  stream.appendChild(think);scroll();
+  const delay=reduce?0:420+Math.random()*260;
+  setTimeout(()=>{think.remove();const d=document.createElement('div');d.className='msg ai';d.innerHTML=t;stream.appendChild(d);scroll();r()},delay);
+})}
+function choices(list,grid){
+  opts.className='opts'+(grid?' grid':'');opts.innerHTML='';field.style.display='none';
+  list.forEach(c=>{const b=document.createElement('button');b.textContent=c.label;
+    b.onclick=()=>{me(c.label);opts.innerHTML='';c.go(c.val??c.label)};opts.appendChild(b)})}
+function ask(ph,go){
+  opts.innerHTML='';field.style.display='flex';input.value='';input.placeholder=ph;input.focus();
+  const submit=()=>{const v=input.value.trim();if(!v)return;me(v);field.style.display='none';go(v)};
+  document.getElementById('send').onclick=submit;
+  input.onkeydown=e=>{if(e.key==='Enter')submit()};
+}
+
+// ---- FLOW ----
+async function start(){
+  setProg(0);steptag.textContent='Step 1 / 5 · Focus';
+  await ai("Hello — I'm <b>Scope</b>, SmartScope Logix's AI Business Consultant. 👋");
+  await ai("In a few minutes I'll build you a live executive assessment. First: <b>what would you most like to improve?</b>");
+  choices([
+    {label:'Increase revenue',go:s1},{label:'Reduce costs',go:s1},
+    {label:'Expand operations',go:s1},{label:'Digital transformation',go:s1},
+    {label:'Business funding',go:s1},{label:'Operational efficiency',go:s1}
+  ],true);
+}
+async function s1(v){P.intent=v;setProg(1);steptag.textContent='Step 2 / 5 · Context';
+  await ai("Good focus. To benchmark you properly — <b>which sector are you in?</b>");
+  choices([
+    {label:'Financial services',go:s2},{label:'Retail / FMCG',go:s2},{label:'Manufacturing',go:s2},
+    {label:'Government / public',go:s2},{label:'Logistics',go:s2},{label:'Professional services',go:s2},
+    {label:'Agriculture',go:s2},{label:'Other',go:s2}
+  ],true);
+}
+async function s2(v){P.industry=v;
+  await ai("And roughly <b>how many people</b> does the organisation employ?");
+  choices([
+    {label:'1–10',go:s3},{label:'11–50',go:s3},{label:'51–200',go:s3},
+    {label:'201–1000',go:s3},{label:'1000+',go:s3}
+  ],true);
+}
+async function s3(v){P.size=v;
+  await ai("What's your approximate <b>annual revenue band?</b> (A range is fine — it calibrates the benchmark.)");
+  choices([
+    {label:'Pre-revenue',go:s4},{label:'< P1M',go:s4},{label:'P1M–P10M',go:s4},
+    {label:'P10M–P100M',go:s4},{label:'P100M+',go:s4}
+  ],true);
+}
+async function s4(v){P.revenue=v;setProg(2);steptag.textContent='Step 3 / 5 · Challenges';
+  await ai("Now the honest part. <b>What is the single biggest thing holding the business back right now?</b>");
+  choices([
+    {label:'Cash flow & funding',go:s5},{label:'Manual, slow operations',go:s5},
+    {label:'Winning new clients',go:s5},{label:'Outdated technology',go:s5},
+    {label:'Compliance & risk',go:s5},{label:'Depends too much on me',go:s5}
+  ],true);
+}
+async function s5(v){P.challenge=v;setProg(3);steptag.textContent='Step 4 / 5 · Ambition';
+  await ai("Understood — that's a common blocker, and a fixable one. <b>Where do you want to be in 18 months?</b>");
+  choices([
+    {label:'Significantly more profitable',go:s6},{label:'Funded / investment-ready',go:s6},
+    {label:'Running without me',go:s6},{label:'Digitally transformed',go:s6},
+    {label:'Expanded to new markets',go:s6}
+  ],true);
+}
+async function s6(v){P.objective=v;
+  await ai("Last one on capability: <b>how mature is your current technology & data?</b>");
+  choices([
+    {label:'Mostly paper / spreadsheets',go:s7},{label:'Some software, not connected',go:s7},
+    {label:'Integrated systems',go:s7},{label:'Advanced / some AI already',go:s7}
+  ],true);
+}
+async function s7(v){P.tech=v;setProg(4);steptag.textContent='Step 5 / 5 · Identify';
+  await ai("That's everything I need. <b>What's your organisation's name?</b> I'll title your assessment with it. (Optional — type 'skip'.)");
+  ask("Organisation name…",s8);
+}
+async function s8(v){P.org=(v.toLowerCase()==='skip')?'':v;
+  await ai("Perfect. Compiling your executive assessment now — scoring seven dimensions against sector benchmarks and drafting your strategic priorities…");
+  steptag.textContent='Generating…';
+  setTimeout(buildReport,reduce?100:1400);
+}
+
+// ---- SCORING MODEL (transparent, deterministic) ----
+function scoreModel(){
+  const sizeIdx={'1–10':1,'11–50':2,'51–200':3,'201–1000':4,'1000+':5}[P.size]||2;
+  const revIdx={'Pre-revenue':0,'< P1M':1,'P1M–P10M':2,'P10M–P100M':3,'P100M+':4}[P.revenue]||1;
+  const techIdx={'Mostly paper / spreadsheets':1,'Some software, not connected':2,'Integrated systems':3,'Advanced / some AI already':4}[P.tech]||2;
+  const ch=P.challenge;
+  const base=(k,seed)=>Math.max(28,Math.min(92,Math.round(seed)));
+  const dims={
+    'Business maturity':base(0,40+sizeIdx*7+revIdx*4),
+    'Digital readiness':base(0,26+techIdx*15),
+    'Financial health':base(0,44+revIdx*10-(ch==='Cash flow & funding'?18:0)),
+    'Risk & governance':base(0,52+sizeIdx*5-(ch==='Compliance & risk'?20:0)),
+    'AI adoption index':base(0,20+techIdx*13+(P.tech.includes('AI')?12:0)),
+    'Growth potential':base(0,58+revIdx*5+(P.objective.includes('Expanded')||P.objective.includes('profitable')?10:0)),
+    'Operational efficiency':base(0,50+techIdx*8-(ch==='Manual, slow operations'?22:ch==='Depends too much on me'?16:0))
+  };
+  return dims;
+}
+const BENCH=58; // sector benchmark reference for demo
+function colorFor(v){return v>=70?'var(--emerald)':v>=50?'var(--blue)':'var(--gold)'}
+
+function buildReport(){
+  const dims=scoreModel();
+  const vals=Object.values(dims);
+  const overall=Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
+  document.getElementById('flow').style.display='none';
+  const rep=document.getElementById('report');rep.classList.add('show');
+  steptag.textContent='Assessment ready';
+  document.getElementById('rep-org').textContent=(P.org?P.org+' — ':'')+'Executive Assessment';
+  document.getElementById('rep-meta').textContent=`${P.industry} · ${P.size} employees · ${P.revenue} · focus: ${P.intent.toLowerCase()}`;
+  // bars
+  const bars=document.getElementById('bars');
+  bars.innerHTML=Object.entries(dims).map(([k,v])=>`
+    <div class="bar"><div class="row"><span>${k}</span><b style="color:${colorFor(v)}">${v}</b></div>
+    <div class="track"><div class="fill" style="background:${colorFor(v)}" data-w="${v}"></div></div></div>`).join('')
+    +`<div style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--t-light-mute);margin-top:14px">▸ dashed line = sector benchmark (${BENCH})</div>`;
+  // swot (derived from inputs)
+  const strong=Object.entries(dims).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);
+  const weak=Object.entries(dims).sort((a,b)=>a[1]-b[1]).slice(0,2).map(x=>x[0]);
+  document.getElementById('swot').innerHTML=`
+    <div><h4 style="color:var(--emerald-soft)">Strengths</h4><ul><li>${strong[0]}</li><li>${strong[1]}</li></ul></div>
+    <div><h4 style="color:var(--gold-soft)">Weaknesses</h4><ul><li>${weak[0]}</li><li>${weak[1]}</li></ul></div>
+    <div><h4 style="color:var(--blue-2)">Opportunities</h4><ul><li>${P.objective}</li><li>AI-assisted ${P.intent.toLowerCase()}</li></ul></div>
+    <div><h4 style="color:#FF8B6B">Threats</h4><ul><li>${P.challenge}</li><li>Competitors digitising faster</li></ul></div>`;
+  // priorities
+  const pr=[];
+  if(P.challenge==='Cash flow & funding'||P.objective.includes('Funded'))pr.push(['Stabilise & fund','Build a funder-ready financial model and a 13-week cash runway before any growth spend.']);
+  if(dims['Operational efficiency']<55)pr.push(['Automate the core workflow','Remove the biggest manual bottleneck first — prove time and cost recovered before scaling automation.']);
+  if(dims['AI adoption index']<45)pr.push(['Introduce AI where it pays back fastest','Target one high-volume, low-judgement process for an AI pilot with a measurable ROI gate.']);
+  pr.push(['Instrument the business','Stand up a live KPI dashboard so decisions run on this month\'s numbers, not last quarter\'s.']);
+  pr.push(['Sequence the 18-month roadmap','Convert this assessment into a staged plan toward: '+P.objective.toLowerCase()+'.']);
+  document.getElementById('prio').innerHTML=pr.slice(0,5).map(([t,d])=>`<li><div><b>${t}</b><span>${d}</span></div></li>`).join('');
+  // book link carries context
+  document.getElementById('book').href="https://wa.me/26772456562?text="+encodeURIComponent(`Hi SmartScope Logix — I completed the Executive Diagnosis${P.org?' for '+P.org:''}. Composite index ${overall}/100, focus: ${P.intent}. I'd like to book a strategy session.`);
+  // animate ring + bars
+  const C=326.7;
+  requestAnimationFrame(()=>{
+    document.getElementById('ring').style.strokeDashoffset=reduce?C*(1-overall/100):(C*(1-overall/100));
+    document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%');
+    if(reduce){document.getElementById('ring-num').textContent=overall;return}
+    let n=0;const t0=performance.now();
+    (function tick(t){const p=Math.min((t-t0)/1200,1);document.getElementById('ring-num').textContent=Math.round(overall*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(tick)})(t0);
+  });
+  window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});
+}
+start();
+</script>
+</body>
+</html>

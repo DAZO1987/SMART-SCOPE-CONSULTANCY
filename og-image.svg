@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070C1F"/>
+      <stop offset="55%" stop-color="#0B1330"/>
+      <stop offset="100%" stop-color="#101C46"/>
+    </linearGradient>
+    <radialGradient id="glowB" cx="85%" cy="0%" r="80%">
+      <stop offset="0%" stop-color="#152a6b" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#152a6b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowG" cx="0%" cy="100%" r="80%">
+      <stop offset="0%" stop-color="#0e1c4e" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#0e1c4e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#E7CE93"/>
+      <stop offset="50%" stop-color="#C9A24A"/>
+      <stop offset="100%" stop-color="#5C93FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glowB)"/>
+  <rect width="1200" height="630" fill="url(#glowG)"/>
+  <g stroke="rgba(255,255,255,0.05)" stroke-width="1">
+    <line x1="0" y1="120" x2="1200" y2="120"/><line x1="0" y1="240" x2="1200" y2="240"/>
+    <line x1="0" y1="360" x2="1200" y2="360"/><line x1="0" y1="480" x2="1200" y2="480"/>
+    <line x1="120" y1="0" x2="120" y2="630"/><line x1="240" y1="0" x2="240" y2="630"/>
+    <line x1="360" y1="0" x2="360" y2="630"/><line x1="480" y1="0" x2="480" y2="630"/>
+  </g>
+  <g>
+    <circle cx="72" cy="72" r="30" fill="#101C46" stroke="rgba(255,255,255,0.12)"/>
+    <circle cx="72" cy="72" r="15" fill="none" stroke="#E7CE93" stroke-width="2.5"/>
+    <circle cx="72" cy="72" r="4.5" fill="#3E7BFF"/>
+  </g>
+  <text x="120" y="92" font-family="Manrope, Arial, sans-serif" font-weight="800" font-size="44" letter-spacing="-1" fill="#FFFFFF">SmartScope Logix</text>
+  <text x="120" y="150" font-family="'IBM Plex Mono', monospace" font-weight="500" font-size="20" letter-spacing="6" fill="#E7CE93">AI &middot; ADVISORY</text>
+  <text x="120" y="360" font-family="Manrope, Arial, sans-serif" font-weight="800" font-size="64" letter-spacing="-2" fill="#FFFFFF">Consulting expertise,<tspan x="120" dy="76" fill="url(#grad)">amplified by intelligence.</tspan></text>
+  <text x="120" y="478" font-family="Manrope, Arial, sans-serif" font-weight="400" font-size="26" fill="#AFBBDA">AI-augmented management consulting for enterprises,</text>
+  <text x="120" y="518" font-family="Manrope, Arial, sans-serif" font-weight="400" font-size="26" fill="#AFBBDA">governments and institutions &mdash; reviewed and approved by senior advisors.</text>
+  <rect x="120" y="556" width="360" height="10" rx="5" fill="rgba(255,255,255,0.12)"/>
+  <rect x="120" y="556" width="120" height="10" rx="5" fill="url(#grad)"/>
+</svg>
