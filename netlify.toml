@@ -1,6 +1,9 @@
 # SmartScope Logix — static site configuration
 [build]
-  publish = "."
+  publish = "site"
+
+  # Skip deploys when only non-site files (docs, FINAL, backend) change.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site netlify.toml"
 
 # Diagnostic funnel URL convenience
 [[redirects]]
